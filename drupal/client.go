@@ -19,11 +19,17 @@ func New(cfg config.Config) *DrupalClient {
 	}
 }
 
-func (c *DrupalClient) Fetch() ([]byte, error) {
-	url := c.cfg.SiteURL + "/jsonapi/node/" + c.cfg.ContentType
+func (c *DrupalClient) Fetch(url *string) ([]byte, error) {
+	// Build URL.
+	var siteURL string
+	if url != nil {
+		siteURL = *url
+	} else {
+		siteURL = c.cfg.SiteURL + "/jsonapi/node/" + c.cfg.ContentType
+	}
 
 	// Make request.
-	req, err := http.NewRequest("GET", url, nil)
+	req, err := http.NewRequest("GET", siteURL, nil)
 	if err != nil {
 		return nil, err
 	}

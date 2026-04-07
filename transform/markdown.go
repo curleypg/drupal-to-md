@@ -9,7 +9,18 @@ import (
 )
 
 type APIResponse struct {
-	Data []Node `json:"data"`
+	Data  []Node         `json:"data"`
+	Links *ResponseLinks `json:"links"`
+}
+
+type ResponseLinks struct {
+	Next *Link `json:"next"`
+	Prev *Link `json:"prev"`
+	Self *Link `json:"self"`
+}
+
+type Link struct {
+	Href string `json:"href"`
 }
 
 type Node struct {

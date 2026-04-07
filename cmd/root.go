@@ -23,34 +23,50 @@ var rootCmd = &cobra.Command{
 			Password:    password,
 		}
 		c := client.New(cfg)
-		data, err := c.Fetch()
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "fetch error:", err)
-			os.Exit(1)
-		}
+		var nextURL *string
 
-		response, err := transform.Parse(data)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "parse error:", err)
-			os.Exit(1)
-		}
-
-		fmt.Printf("Parsed %d nodes\n", len(response.Data))
-
-		for _, node := range response.Data {
-			md, err := transform.ToMarkdown(node)
+		for {
+			data, err := c.Fetch(nextURL)
 			if err != nil {
-				fmt.Fprintln(os.Stderr, "transform error:", err)
+				fmt.Fprintln(os.Stderr, "fetch error:", err)
 				os.Exit(1)
 			}
 
-			err = writer.Write(cfg.OutputDir, cfg.ContentType, node.Attributes.Title, md)
+			response, err := transform.Parse(data)
+
+			fmt.Printf("Parsed %d nodes\n", len(response.Data))
+
 			if err != nil {
-				fmt.Fprintln(os.Stderr, "write error:", err)
+				fmt.Fprintln(os.Stderr, "parse error:", err)
 				os.Exit(1)
+			}
+
+			for _, node := range response.Data {
+				md, err := transform.ToMarkdown(node)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "transform error:", err)
+					os.Exit(1)
+				}
+
+				err = writer.Write(cfg.OutputDir, cfg.ContentType, node.Attributes.Title, md)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, "write error:", err)
+					os.Exit(1)
+				}
+			}
+
+			// If there is more content then retrieve it.
+			if response.Links.Next != nil {
+				nextURL = &response.Links.Next.Href
+			} else {
+				break
 			}
 		}
 	},
+}
+
+func Loop(cfg config.Config, data []transform.Node) {
+
 }
 
 func Execute() {
