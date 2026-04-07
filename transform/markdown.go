@@ -52,7 +52,13 @@ type Frontmatter struct {
 	Date  string `yaml:"date"`
 }
 
-func ToMarkdown(node Node) (string, error) {
+type Transformer interface {
+	Transform(node Node) (string, error)
+}
+
+type MarkdownTransformer struct{}
+
+func (m MarkdownTransformer) Transform(node Node) (string, error) {
 	fm := Frontmatter{
 		Title: node.Attributes.Title,
 		ID:    node.ID,

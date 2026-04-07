@@ -16,11 +16,12 @@ var rootCmd = &cobra.Command{
 	Short: "Export Drupal content to Markdown files",
 	Run: func(cmd *cobra.Command, args []string) {
 		cfg := config.Config{
-			SiteURL:     siteURL,
-			ContentType: contentType,
-			OutputDir:   outputDir,
-			Username:    username,
-			Password:    password,
+			SiteURL:      siteURL,
+			ContentType:  contentType,
+			OutputDir:    outputDir,
+			Username:     username,
+			Password:     password,
+			OutputFormat: outputFormat,
 		}
 		c := client.New(cfg)
 		var nextURL *string
@@ -34,21 +35,27 @@ var rootCmd = &cobra.Command{
 
 			response, err := transform.Parse(data)
 
-			fmt.Printf("Parsed %d nodes\n", len(response.Data))
-
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "parse error:", err)
 				os.Exit(1)
 			}
 
+			fmt.Printf("Parsed %d nodes\n", len(response.Data))
+			var t transform.Transformer
+			if outputFormat == "json" {
+				t = transform.JSONTransformer{}
+			} else {
+				t = transform.MarkdownTransformer{}
+			}
+
 			for _, node := range response.Data {
-				md, err := transform.ToMarkdown(node)
+				md, err := t.Transform(node)
 				if err != nil {
 					fmt.Fprintln(os.Stderr, "transform error:", err)
 					os.Exit(1)
 				}
 
-				err = writer.Write(cfg.OutputDir, cfg.ContentType, node.Attributes.Title, md)
+				err = writer.Write(cfg.OutputDir, cfg.ContentType, cfg.OutputFormat, node.Attributes.Title, md)
 				if err != nil {
 					fmt.Fprintln(os.Stderr, "write error:", err)
 					os.Exit(1)
@@ -77,11 +84,12 @@ func Execute() {
 }
 
 var (
-	siteURL     string
-	contentType string
-	outputDir   string
-	username    string
-	password    string
+	siteURL      string
+	contentType  string
+	outputDir    string
+	username     string
+	password     string
+	outputFormat string
 )
 
 func init() {
@@ -90,6 +98,7 @@ func init() {
 	rootCmd.Flags().StringVar(&outputDir, "out", "./content", "Output directory")
 	rootCmd.Flags().StringVar(&username, "user", "", "Basic auth username")
 	rootCmd.Flags().StringVar(&password, "pass", "", "Basic auth password")
+	rootCmd.Flags().StringVar(&outputFormat, "outputFormat", "markdown", "Output format")
 
 	rootCmd.MarkFlagRequired("url")
 	rootCmd.MarkFlagRequired("type")
